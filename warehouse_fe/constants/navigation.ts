@@ -1,0 +1,181 @@
+import { ROUTES } from './app';
+import type { NavGroup, NavItem } from '@/types/navigation';
+import {
+  BookOpen,
+  ClipboardCheck,
+  PackageX,
+  ArrowLeftRight,
+  Boxes,
+  FileSpreadsheet,
+  Handshake,
+  LayoutGrid,
+  MapPin,
+  PackageCheck,
+  PackageOpen,
+  PackagePlus,
+  ShieldCheck,
+  Tags,
+  Users,
+  Settings2,
+} from 'lucide-react';
+
+export const navItems: NavItem[] = [
+  {
+    label: 'Tổng quan',
+    shortLabel: 'Tổng quan',
+    href: ROUTES.DASHBOARD,
+    icon: LayoutGrid,
+  },
+  {
+    label: 'Vị trí kho',
+    shortLabel: 'Vị trí',
+    href: ROUTES.LOCATIONS,
+    icon: MapPin,
+  },
+  {
+    label: 'Sản phẩm & mã vạch',
+    tabLabel: 'Hàng hóa',
+    shortLabel: 'Sản phẩm',
+    href: ROUTES.MASTER_DATA,
+    icon: Tags,
+  },
+  {
+    label: 'Nhà cung cấp & bảng giá',
+    tabLabel: 'Nhà cung cấp',
+    shortLabel: 'Nhà cung cấp',
+    href: ROUTES.SUPPLIERS,
+    icon: Handshake,
+  },
+  {
+    label: 'Tồn đầu kỳ',
+    shortLabel: 'Tồn đầu',
+    href: ROUTES.OPENING_STOCK,
+    icon: FileSpreadsheet,
+  },
+  {
+    label: 'Nhập hàng',
+    tabLabel: 'Phiếu nhập',
+    shortLabel: 'Nhập',
+    href: ROUTES.INBOUND,
+    icon: PackageOpen,
+  },
+  {
+    label: 'Cất hàng lên kệ',
+    shortLabel: 'Cất hàng',
+    href: ROUTES.PUTAWAY,
+    icon: PackagePlus,
+  },
+  {
+    label: 'Tồn kho',
+    tabLabel: 'Tồn hiện tại',
+    shortLabel: 'Tồn kho',
+    href: ROUTES.INVENTORY,
+    icon: Boxes,
+  },
+  {
+    label: 'Điều chuyển',
+    shortLabel: 'Chuyển',
+    href: ROUTES.TRANSFER,
+    icon: ArrowLeftRight,
+  },
+  {
+    label: 'Xuất hàng',
+    tabLabel: 'Đơn xuất',
+    shortLabel: 'Xuất',
+    href: ROUTES.OUTBOUND,
+    icon: PackageCheck,
+  },
+  {
+    label: 'Trả hàng & kiểm tra',
+    shortLabel: 'Trả hàng',
+    href: ROUTES.RETURNS,
+    icon: PackageX,
+  },
+  {
+    label: 'Kiểm kê',
+    shortLabel: 'Kiểm kê',
+    href: ROUTES.CYCLE_COUNTS,
+    icon: ClipboardCheck,
+  },
+  {
+    label: 'Ma trận tồn kho',
+    shortLabel: 'Báo cáo',
+    href: ROUTES.REPORTS,
+    icon: FileSpreadsheet,
+  },
+  {
+    label: 'Thẻ kho',
+    shortLabel: 'Thẻ kho',
+    href: ROUTES.LEDGER,
+    icon: BookOpen,
+  },
+  {
+    label: 'Người dùng',
+    shortLabel: 'Người dùng',
+    href: ROUTES.USERS,
+    icon: Users,
+  },
+  {
+    label: 'Phân quyền',
+    tabLabel: 'Vai trò & quyền',
+    shortLabel: 'Phân quyền',
+    href: ROUTES.PERMISSIONS,
+    icon: ShieldCheck,
+  },
+];
+
+// Keep individual routes for direct links and permission checks; group only their presentation.
+export const navGroups: NavGroup[] = [
+  {
+    id: 'overview',
+    label: 'Tổng quan',
+    shortLabel: 'Tổng quan',
+    icon: LayoutGrid,
+    routes: [ROUTES.DASHBOARD],
+  },
+  {
+    id: 'inbound',
+    label: 'Nhập hàng',
+    shortLabel: 'Nhập',
+    icon: PackageOpen,
+    routes: [ROUTES.INBOUND, ROUTES.PUTAWAY],
+  },
+  {
+    id: 'outbound',
+    label: 'Xuất hàng',
+    shortLabel: 'Xuất',
+    icon: PackageCheck,
+    routes: [ROUTES.OUTBOUND, ROUTES.RETURNS],
+  },
+  {
+    id: 'inventory',
+    label: 'Tồn kho',
+    shortLabel: 'Tồn kho',
+    icon: Boxes,
+    routes: [ROUTES.INVENTORY, ROUTES.REPORTS, ROUTES.LEDGER],
+  },
+  {
+    id: 'operations',
+    label: 'Vận hành kho',
+    shortLabel: 'Vận hành',
+    icon: ArrowLeftRight,
+    routes: [ROUTES.TRANSFER, ROUTES.CYCLE_COUNTS],
+  },
+  {
+    id: 'catalog',
+    label: 'Danh mục',
+    shortLabel: 'Danh mục',
+    icon: Tags,
+    routes: [ROUTES.MASTER_DATA, ROUTES.LOCATIONS, ROUTES.SUPPLIERS, ROUTES.OPENING_STOCK],
+  },
+  {
+    id: 'administration',
+    label: 'Quản trị',
+    shortLabel: 'Quản trị',
+    icon: Settings2,
+    routes: [ROUTES.USERS, ROUTES.PERMISSIONS],
+  },
+].map(({ routes, ...group }) => ({
+  ...group,
+  items: routes.flatMap((route) => navItems.filter((item) => item.href === route)),
+}));

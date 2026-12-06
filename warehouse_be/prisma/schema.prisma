@@ -1,0 +1,1076 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================
+// DOMAIN A – AUTHENTICATION & RBAC (5 TABLES)
+// =============================================================
+
+model users {
+  id                 BigInt    @id @default(autoincrement())
+  username           String?   @unique @db.VarChar(50)
+  full_name          String?   @db.VarChar(150)
+  email              String    @unique @db.VarChar(255)
+  password_hash      String?   @db.VarChar(255)
+  phone              String?   @db.VarChar(50)
+  birth_day          DateTime? @db.Timestamptz(6)
+  gender             String?   @db.VarChar(10)
+  avatar             String?   @db.VarChar(500)
+  status             String?   @default("ACTIVE") @db.VarChar(20)
+  failed_login_count Int       @default(0)
+  token_version      Int       @default(0)
+  refresh_token_hash String?   @db.VarChar(255)
+  locked_until       DateTime? @db.Timestamptz(6)
+  last_login_at      DateTime? @db.Timestamptz(6)
+  deleted_by         BigInt?   @default(0)
+  is_deleted         Boolean?  @default(false)
+  deleted_at         DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  created_by         BigInt
+  updated_at         DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by         BigInt
+
+  creator users @relation("users_created_by", fields: [created_by], references: [id])
+  updater users @relation("users_updated_by", fields: [updated_by], references: [id])
+
+  substitution_agreements_created outbound_substitution_agreements[] @relation("substitution_creator")
+  substitution_agreements_updated outbound_substitution_agreements[] @relation("substitution_updater")
+  adjustment_requests_created stock_adjustment_requests[] @relation("manual_adjustment_creator")
+  adjustment_requests_updated stock_adjustment_requests[] @relation("manual_adjustment_updater")
+  user_roles user_roles[]
+  audit_logs audit_logs[] @relation("audit_logs_user")
+
+  // Reverse relations for created_by and updated_by across all tables
+  users_created                     users[]                     @relation("users_created_by")
+  users_updated                     users[]                     @relation("users_updated_by")
+  roles_created                     roles[]                     @relation("roles_created_by")
+  roles_updated                     roles[]                     @relation("roles_updated_by")
+  permissions_created               permissions[]               @relation("permissions_created_by")
+  permissions_updated               permissions[]               @relation("permissions_updated_by")
+  user_roles_created                user_roles[]                @relation("user_roles_created_by")
+  user_roles_updated                user_roles[]                @relation("user_roles_updated_by")
+  role_permissions_created          role_permissions[]          @relation("role_permissions_created_by")
+  role_permissions_updated          role_permissions[]          @relation("role_permissions_updated_by")
+  warehouses_created                warehouses[]                @relation("warehouses_created_by")
+  warehouses_updated                warehouses[]                @relation("warehouses_updated_by")
+  locations_created                 locations[]                 @relation("locations_created_by")
+  locations_updated                 locations[]                 @relation("locations_updated_by")
+  categories_created                categories[]                @relation("categories_created_by")
+  categories_updated                categories[]                @relation("categories_updated_by")
+  suppliers_created                 suppliers[]                 @relation("suppliers_created_by")
+  suppliers_updated                 suppliers[]                 @relation("suppliers_updated_by")
+  uoms_created                      uoms[]                      @relation("uoms_created_by")
+  uoms_updated                      uoms[]                      @relation("uoms_updated_by")
+  skus_created                      skus[]                      @relation("skus_created_by")
+  skus_updated                      skus[]                      @relation("skus_updated_by")
+  sku_suppliers_created             sku_suppliers[]             @relation("sku_suppliers_created_by")
+  sku_suppliers_updated             sku_suppliers[]             @relation("sku_suppliers_updated_by")
+  sku_uoms_created                  sku_uoms[]                  @relation("sku_uoms_created_by")
+  sku_uoms_updated                  sku_uoms[]                  @relation("sku_uoms_updated_by")
+  sku_barcodes_created              sku_barcodes[]              @relation("sku_barcodes_created_by")
+  sku_barcodes_updated              sku_barcodes[]              @relation("sku_barcodes_updated_by")
+  lots_created                      lots[]                      @relation("lots_created_by")
+  lots_updated                      lots[]                      @relation("lots_updated_by")
+  inventory_created                 inventory[]                 @relation("inventory_created_by")
+  inventory_updated                 inventory[]                 @relation("inventory_updated_by")
+  inventory_reservations_created    inventory_reservations[]    @relation("inventory_reservations_created_by")
+  inventory_reservations_updated    inventory_reservations[]    @relation("inventory_reservations_updated_by")
+  reference_types_created           reference_types[]           @relation("reference_types_created_by")
+  reference_types_updated           reference_types[]           @relation("reference_types_updated_by")
+  movement_types_created            movement_types[]            @relation("movement_types_created_by")
+  movement_types_updated            movement_types[]            @relation("movement_types_updated_by")
+  stock_ledger_created              stock_ledger[]              @relation("stock_ledger_created_by")
+  receipts_created                  receipts[]                  @relation("receipts_created_by")
+  receipts_updated                  receipts[]                  @relation("receipts_updated_by")
+  opening_stock_batches_created     opening_stock_batches[]     @relation("opening_stock_batches_created_by")
+  receipt_lines_created             receipt_lines[]             @relation("receipt_lines_created_by")
+  receipt_lines_updated             receipt_lines[]             @relation("receipt_lines_updated_by")
+  assigned_pick_tasks               pick_tasks[]
+  movement_tasks_created            movement_tasks[]            @relation("movement_tasks_created_by")
+  movement_tasks_updated            movement_tasks[]            @relation("movement_tasks_updated_by")
+  outbound_orders_created           outbound_orders[]           @relation("outbound_orders_created_by")
+  outbound_orders_updated           outbound_orders[]           @relation("outbound_orders_updated_by")
+  outbound_dispatches_created       outbound_dispatches[]       @relation("outbound_dispatches_created_by")
+  pick_tasks_created                pick_tasks[]                @relation("pick_tasks_created_by")
+  pick_tasks_updated                pick_tasks[]                @relation("pick_tasks_updated_by")
+  outbound_packages_created         outbound_packages[]         @relation("outbound_packages_created_by")
+  outbound_packages_updated         outbound_packages[]         @relation("outbound_packages_updated_by")
+  pick_confirmations_created        pick_confirmations[]        @relation("pick_confirmations_created_by")
+  outbound_shortage_actions_created outbound_shortage_actions[] @relation("outbound_shortage_actions_created_by")
+  outbound_weights_created          outbound_weights[]          @relation("outbound_weights_created_by")
+  cycle_count_sessions_created      cycle_count_sessions[]       @relation("cycle_count_sessions_created_by")
+  cycle_count_sessions_updated      cycle_count_sessions[]       @relation("cycle_count_sessions_updated_by")
+  cycle_count_items_created         cycle_count_items[]          @relation("cycle_count_items_created_by")
+  cycle_count_items_updated         cycle_count_items[]          @relation("cycle_count_items_updated_by")
+  cycle_count_locks_created         cycle_count_location_locks[] @relation("cycle_count_location_locks_created_by")
+  cycle_count_locks_updated         cycle_count_location_locks[] @relation("cycle_count_location_locks_updated_by")
+  inventory_adjustments_created     inventory_adjustments[]      @relation("inventory_adjustments_created_by")
+  inventory_adjustments_updated     inventory_adjustments[]      @relation("inventory_adjustments_updated_by")
+}
+
+model roles {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  created_by  BigInt
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by  BigInt
+
+  creator users @relation("roles_created_by", fields: [created_by], references: [id])
+  updater users @relation("roles_updated_by", fields: [updated_by], references: [id])
+
+  user_roles       user_roles[]
+  role_permissions role_permissions[]
+}
+
+model permissions {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(100)
+  module      String   @db.VarChar(50)
+  action      String   @db.VarChar(50)
+  description String?  @db.Text
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  created_by  BigInt
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by  BigInt
+
+  creator users @relation("permissions_created_by", fields: [created_by], references: [id])
+  updater users @relation("permissions_updated_by", fields: [updated_by], references: [id])
+
+  role_permissions role_permissions[]
+}
+
+model user_roles {
+  id           BigInt    @id @default(autoincrement())
+  user_id      BigInt
+  role_id      BigInt
+  warehouse_id BigInt?
+  is_active    Boolean   @default(true)
+  expires_at   DateTime? @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  created_by   BigInt
+  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by   BigInt
+
+  creator users @relation("user_roles_created_by", fields: [created_by], references: [id])
+  updater users @relation("user_roles_updated_by", fields: [updated_by], references: [id])
+
+  user      users       @relation(fields: [user_id], references: [id])
+  role      roles       @relation(fields: [role_id], references: [id])
+  warehouse warehouses? @relation(fields: [warehouse_id], references: [id])
+
+  @@unique([user_id, role_id, warehouse_id])
+}
+
+model role_permissions {
+  id            BigInt   @id @default(autoincrement())
+  role_id       BigInt
+  permission_id BigInt
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  created_by    BigInt
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by    BigInt
+
+  creator users @relation("role_permissions_created_by", fields: [created_by], references: [id])
+  updater users @relation("role_permissions_updated_by", fields: [updated_by], references: [id])
+
+  role       roles       @relation(fields: [role_id], references: [id])
+  permission permissions @relation(fields: [permission_id], references: [id])
+
+  @@unique([role_id, permission_id])
+}
+
+// =============================================================
+// DOMAIN B – WAREHOUSE STRUCTURE (2 TABLES)
+// =============================================================
+
+model warehouses {
+  id         BigInt   @id @default(autoincrement())
+  code       String   @unique @db.VarChar(30)
+  name       String   @db.VarChar(150)
+  address    String?  @db.Text
+  status     String   @default("ACTIVE") @db.VarChar(20)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  created_by BigInt
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by BigInt
+
+  creator users @relation("warehouses_created_by", fields: [created_by], references: [id])
+  updater users @relation("warehouses_updated_by", fields: [updated_by], references: [id])
+
+  locations             locations[]
+  inventory             inventory[]
+  user_roles            user_roles[]
+  stock_ledger          stock_ledger[]
+  receipts              receipts[]
+  opening_stock_batches opening_stock_batches[]
+  movement_tasks        movement_tasks[]
+  outbound_orders       outbound_orders[]
+  cycle_count_sessions  cycle_count_sessions[]
+}
+
+model locations {
+  id            BigInt   @id @default(autoincrement())
+  warehouse_id  BigInt
+  parent_id     BigInt?
+  location_type String   @db.VarChar(20)
+  code          String   @db.VarChar(50)
+  full_path     String?  @db.VarChar(255)
+  purpose       String   @default("STORAGE") @db.VarChar(30)
+  max_weight    Decimal? @db.Decimal(18, 4)
+  max_volume    Decimal? @db.Decimal(18, 4)
+  is_pickable   Boolean  @default(true)
+  can_putaway   Boolean  @default(true)
+  can_store     Boolean  @default(true)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  created_by    BigInt
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by    BigInt
+
+  creator users @relation("locations_created_by", fields: [created_by], references: [id])
+  updater users @relation("locations_updated_by", fields: [updated_by], references: [id])
+
+  warehouse                  warehouses                    @relation(fields: [warehouse_id], references: [id])
+  parent                     locations?                    @relation("LocationHierarchy", fields: [parent_id], references: [id])
+  children                   locations[]                   @relation("LocationHierarchy")
+  inventory                  inventory[]
+  stock_ledger               stock_ledger[]
+  receipt_lines              receipt_lines[]
+  movement_sources           movement_task_lines[]         @relation("movement_source")
+  movement_targets           movement_task_lines[]         @relation("movement_target")
+  cycle_count_sessions       cycle_count_sessions[]
+  cycle_count_items          cycle_count_items[]
+  cycle_count_location_locks cycle_count_location_locks[]
+
+  @@unique([warehouse_id, code])
+}
+
+// =============================================================
+// DOMAIN C – PRODUCT & SUPPLIER (7 TABLES)
+// =============================================================
+
+model categories {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(30)
+  name        String   @db.VarChar(150)
+  description String?  @db.Text
+  status      String   @default("ACTIVE") @db.VarChar(20)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  created_by  BigInt
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by  BigInt
+
+  creator users @relation("categories_created_by", fields: [created_by], references: [id])
+  updater users @relation("categories_updated_by", fields: [updated_by], references: [id])
+
+  skus skus[]
+}
+
+model suppliers {
+  id            BigInt   @id @default(autoincrement())
+  code          String   @unique @db.VarChar(30)
+  name          String   @db.VarChar(200)
+  tax_code      String?  @unique @db.VarChar(30)
+  contact_name  String?  @db.VarChar(150)
+  contact_email String?  @db.VarChar(255)
+  contact_phone String?  @db.VarChar(30)
+  address       String?  @db.Text
+  status        String   @default("ACTIVE") @db.VarChar(20)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  created_by    BigInt
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by    BigInt
+
+  creator users @relation("suppliers_created_by", fields: [created_by], references: [id])
+  updater users @relation("suppliers_updated_by", fields: [updated_by], references: [id])
+
+  sku_suppliers sku_suppliers[]
+  sku_barcodes  sku_barcodes[]
+  receipts      receipts[]
+}
+
+model uoms {
+  id            BigInt   @id @default(autoincrement())
+  code          String   @unique @db.VarChar(20)
+  name          String   @db.VarChar(100)
+  uom_type      String   @db.VarChar(30)
+  decimal_scale Int      @default(4)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  created_by    BigInt
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by    BigInt
+
+  creator users @relation("uoms_created_by", fields: [created_by], references: [id])
+  updater users @relation("uoms_updated_by", fields: [updated_by], references: [id])
+
+  sku_uoms         sku_uoms[]
+  receipt_lines    receipt_lines[]
+  movement_lines   movement_task_lines[]
+  outbound_lines   outbound_order_lines[]
+  outbound_weights outbound_weights[]
+}
+
+model skus {
+  id                      BigInt   @id @default(autoincrement())
+  category_id             BigInt?
+  sku_code                String   @unique @db.VarChar(50)
+  name                    String   @db.VarChar(200)
+  description             String?  @db.Text
+  image_url               String?  @db.VarChar(2048)
+  status                  String   @default("DRAFT") @db.VarChar(20)
+  is_lot_tracked          Boolean  @default(false)
+  is_expiry_tracked       Boolean  @default(false)
+  is_catch_weight         Boolean  @default(false)
+  default_shelf_life_days Int?
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+  created_by              BigInt
+  updated_at              DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by              BigInt
+
+  creator users @relation("skus_created_by", fields: [created_by], references: [id])
+  updater users @relation("skus_updated_by", fields: [updated_by], references: [id])
+
+  category             categories?            @relation(fields: [category_id], references: [id])
+  sku_suppliers        sku_suppliers[]
+  sku_uoms             sku_uoms[]
+  lots                 lots[]
+  inventory            inventory[]
+  stock_ledger         stock_ledger[]
+  receipt_lines        receipt_lines[]
+  movement_lines       movement_task_lines[]
+  outbound_lines       outbound_order_lines[]
+  weight_per_base_unit Decimal?               @db.Decimal(18, 6)
+  volume_per_base_unit Decimal?               @db.Decimal(18, 6)
+  cycle_count_items    cycle_count_items[]
+}
+
+model opening_stock_batches {
+  content_fingerprint String? @db.VarChar(64)
+  batch_code   String   @id @db.VarChar(100)
+  warehouse_id BigInt
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  created_by   BigInt
+
+  warehouse warehouses @relation(fields: [warehouse_id], references: [id])
+  creator   users      @relation("opening_stock_batches_created_by", fields: [created_by], references: [id])
+
+  @@unique([warehouse_id, content_fingerprint])
+}
+
+model receipts {
+  id           BigInt    @id @default(autoincrement())
+  receipt_no   String    @unique @db.VarChar(100)
+  supplier_id  BigInt
+  warehouse_id BigInt
+  status       String    @default("DRAFT") @db.VarChar(20)
+  note         String?   @db.Text
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  created_by   BigInt
+  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by   BigInt
+  confirmed_at DateTime? @db.Timestamptz(6)
+
+  supplier       suppliers        @relation(fields: [supplier_id], references: [id])
+  warehouse      warehouses       @relation(fields: [warehouse_id], references: [id])
+  creator        users            @relation("receipts_created_by", fields: [created_by], references: [id])
+  updater        users            @relation("receipts_updated_by", fields: [updated_by], references: [id])
+  items          receipt_lines[]
+  movement_tasks movement_tasks[]
+
+  @@index([warehouse_id, status, created_at])
+}
+
+model receipt_lines {
+  id                BigInt    @id @default(autoincrement())
+  receipt_id        BigInt
+  sku_id            BigInt
+  uom_id            BigInt
+  expected_quantity Decimal   @db.Decimal(18, 4)
+  received_quantity Decimal?  @db.Decimal(18, 4)
+  lot_no            String?   @db.VarChar(100)
+  manufactured_at   DateTime? @db.Date
+  expiry_date       DateTime? @db.Date
+  location_id       BigInt?
+  note              String?   @db.Text
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  created_by        BigInt
+  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by        BigInt
+
+  receipt  receipts   @relation(fields: [receipt_id], references: [id])
+  sku      skus       @relation(fields: [sku_id], references: [id])
+  uom      uoms       @relation(fields: [uom_id], references: [id])
+  location locations? @relation(fields: [location_id], references: [id])
+  creator  users      @relation("receipt_lines_created_by", fields: [created_by], references: [id])
+  updater  users      @relation("receipt_lines_updated_by", fields: [updated_by], references: [id])
+
+  @@index([receipt_id])
+}
+
+model sku_suppliers {
+  id                BigInt   @id @default(autoincrement())
+  sku_id            BigInt
+  supplier_id       BigInt
+  supplier_sku_code String?  @db.VarChar(100)
+  purchase_price    Decimal? @default(0) @db.Decimal(18, 4)
+  is_preferred      Boolean  @default(false)
+  status            String   @default("ACTIVE") @db.VarChar(20)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  created_by        BigInt
+  updated_at        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by        BigInt
+
+  creator users @relation("sku_suppliers_created_by", fields: [created_by], references: [id])
+  updater users @relation("sku_suppliers_updated_by", fields: [updated_by], references: [id])
+
+  sku      skus      @relation(fields: [sku_id], references: [id])
+  supplier suppliers @relation(fields: [supplier_id], references: [id])
+
+  @@unique([sku_id, supplier_id])
+}
+
+model sku_uoms {
+  id              BigInt   @id @default(autoincrement())
+  sku_id          BigInt
+  uom_id          BigInt
+  is_base         Boolean  @default(false)
+  conversion_type String   @default("FIXED") @db.VarChar(20)
+  factor_to_base  Decimal? @db.Decimal(18, 6)
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  created_by      BigInt
+  updated_at      DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by      BigInt
+
+  creator users @relation("sku_uoms_created_by", fields: [created_by], references: [id])
+  updater users @relation("sku_uoms_updated_by", fields: [updated_by], references: [id])
+
+  sku          skus           @relation(fields: [sku_id], references: [id])
+  uom          uoms           @relation(fields: [uom_id], references: [id])
+  sku_barcodes sku_barcodes[]
+
+  @@unique([sku_id, uom_id])
+}
+
+model sku_barcodes {
+  id           BigInt   @id @default(autoincrement())
+  sku_uom_id   BigInt
+  supplier_id  BigInt?
+  barcode      String   @unique @db.VarChar(100)
+  barcode_type String   @default("EAN13") @db.VarChar(20)
+  is_primary   Boolean  @default(false)
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  created_by   BigInt
+  updated_at   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by   BigInt
+
+  creator users @relation("sku_barcodes_created_by", fields: [created_by], references: [id])
+  updater users @relation("sku_barcodes_updated_by", fields: [updated_by], references: [id])
+
+  sku_uom  sku_uoms   @relation(fields: [sku_uom_id], references: [id])
+  supplier suppliers? @relation(fields: [supplier_id], references: [id])
+}
+
+// =============================================================
+// DOMAIN D – INVENTORY MODEL (3 TABLES)
+// =============================================================
+
+model lots {
+  id                BigInt    @id @default(autoincrement())
+  sku_id            BigInt
+  lot_no            String    @db.VarChar(100)
+  manufactured_at   DateTime? @db.Date
+  expiry_date       DateTime? @db.Date
+  first_received_at DateTime? @db.Timestamptz(6)
+  status            String    @default("ACTIVE") @db.VarChar(20)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  created_by        BigInt
+  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by        BigInt
+
+  creator users @relation("lots_created_by", fields: [created_by], references: [id])
+  updater users @relation("lots_updated_by", fields: [updated_by], references: [id])
+
+  sku               skus                  @relation(fields: [sku_id], references: [id])
+  inventory         inventory[]
+  stock_ledger      stock_ledger[]
+  movement_lines    movement_task_lines[]
+  cycle_count_items cycle_count_items[]
+
+  @@unique([sku_id, lot_no])
+  @@index([status, expiry_date])
+}
+
+model inventory {
+  is_blocked Boolean @default(false)
+  adjustment_requests stock_adjustment_requests[]
+  id            BigInt   @id @default(autoincrement())
+  warehouse_id  BigInt
+  location_id   BigInt
+  sku_id        BigInt
+  lot_id        BigInt?
+  qty_on_hand   Decimal  @default(0) @db.Decimal(18, 4)
+  qty_reserved  Decimal  @default(0) @db.Decimal(18, 4)
+  qty_available Decimal  @default(0) @db.Decimal(18, 4)
+  version       Int      @default(0)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  created_by    BigInt
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by    BigInt
+
+  creator users @relation("inventory_created_by", fields: [created_by], references: [id])
+  updater users @relation("inventory_updated_by", fields: [updated_by], references: [id])
+
+  warehouse            warehouses               @relation(fields: [warehouse_id], references: [id])
+  location             locations                @relation(fields: [location_id], references: [id])
+  sku                  skus                     @relation(fields: [sku_id], references: [id])
+  lot                  lots?                    @relation(fields: [lot_id], references: [id])
+  reservations         inventory_reservations[]
+  outbound_allocations outbound_allocations[]   @relation("allocation_source")
+  staged_allocations   outbound_allocations[]   @relation("allocation_staging")
+  cycle_count_items    cycle_count_items[]
+
+  @@unique([location_id, sku_id, lot_id])
+}
+
+model inventory_reservations {
+  id                BigInt    @id @default(autoincrement())
+  inventory_id      BigInt
+  reservation_key   String    @unique @default(uuid()) @db.Uuid
+  reference_type_id BigInt
+  reference_id      String    @db.VarChar(100)
+  quantity          Decimal   @db.Decimal(18, 4)
+  status            String    @default("ACTIVE") @db.VarChar(20)
+  reserved_at       DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at        DateTime? @db.Timestamptz(6)
+  released_at       DateTime? @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  created_by        BigInt
+  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by        BigInt
+
+  creator users @relation("inventory_reservations_created_by", fields: [created_by], references: [id])
+  updater users @relation("inventory_reservations_updated_by", fields: [updated_by], references: [id])
+
+  inventory         inventory             @relation(fields: [inventory_id], references: [id])
+  reference_type    reference_types       @relation(fields: [reference_type_id], references: [id])
+  allocation        outbound_allocations? @relation("allocation_reservation")
+  staged_allocation outbound_allocations? @relation("staging_reservation")
+}
+
+// =============================================================
+// DOMAIN E – STOCK LEDGER & MOVEMENT (3 TABLES)
+// =============================================================
+
+model reference_types {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  created_by  BigInt
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by  BigInt
+
+  creator users @relation("reference_types_created_by", fields: [created_by], references: [id])
+  updater users @relation("reference_types_updated_by", fields: [updated_by], references: [id])
+
+  inventory_reservations inventory_reservations[]
+  stock_ledger           stock_ledger[]
+}
+
+model movement_types {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  direction   String   @db.VarChar(10)
+  description String?  @db.Text
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  created_by  BigInt
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by  BigInt
+
+  creator users @relation("movement_types_created_by", fields: [created_by], references: [id])
+  updater users @relation("movement_types_updated_by", fields: [updated_by], references: [id])
+
+  stock_ledger stock_ledger[]
+}
+
+model stock_ledger {
+  id                   BigInt   @id @default(autoincrement())
+  transaction_group_id String   @default(uuid()) @db.Uuid
+  entry_key            String   @unique @db.VarChar(100)
+  warehouse_id         BigInt
+  location_id          BigInt
+  sku_id               BigInt
+  lot_id               BigInt?
+  movement_type_id     BigInt
+  reference_type_id    BigInt
+  reference_id         String   @db.VarChar(100)
+  reference_line_id    String?  @db.VarChar(100)
+  qty_change           Decimal  @db.Decimal(18, 4)
+  qty_before           Decimal  @db.Decimal(18, 4)
+  qty_after            Decimal  @db.Decimal(18, 4)
+  reversal_of_id       BigInt?
+  note                 String?  @db.Text
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  created_by           BigInt
+
+  creator users @relation("stock_ledger_created_by", fields: [created_by], references: [id])
+
+  warehouse      warehouses      @relation(fields: [warehouse_id], references: [id])
+  location       locations       @relation(fields: [location_id], references: [id])
+  sku            skus            @relation(fields: [sku_id], references: [id])
+  lot            lots?           @relation(fields: [lot_id], references: [id])
+  movement_type  movement_types  @relation(fields: [movement_type_id], references: [id])
+  reference_type reference_types @relation(fields: [reference_type_id], references: [id])
+  reversal_of    stock_ledger?   @relation("ReversalHistory", fields: [reversal_of_id], references: [id])
+  reversals      stock_ledger[]  @relation("ReversalHistory")
+
+  @@index([warehouse_id, sku_id, created_at])
+  @@index([transaction_group_id])
+  @@index([reference_type_id, reference_id])
+}
+
+// Persisted operating documents; stock balances remain owned by inventory/ledger.
+model movement_tasks {
+  destination_warehouse_id BigInt?
+  id           BigInt                @id @default(autoincrement())
+  task_no      String                @unique @db.VarChar(100)
+  kind         String                @db.VarChar(20)
+  warehouse_id BigInt
+  receipt_id   BigInt?
+  status       String                @default("REQUESTED") @db.VarChar(20)
+  note         String?               @db.Text
+  created_at   DateTime              @default(now()) @db.Timestamptz(6)
+  created_by   BigInt
+  updated_at   DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by   BigInt
+  warehouse    warehouses            @relation(fields: [warehouse_id], references: [id])
+  receipt      receipts?             @relation(fields: [receipt_id], references: [id])
+  items        movement_task_lines[]
+  creator      users                 @relation("movement_tasks_created_by", fields: [created_by], references: [id])
+  updater      users                 @relation("movement_tasks_updated_by", fields: [updated_by], references: [id])
+
+  @@index([warehouse_id, kind, status, created_at])
+}
+
+model movement_task_lines {
+  id                 BigInt         @id @default(autoincrement())
+  task_id            BigInt
+  sku_id             BigInt
+  lot_id             BigInt?
+  uom_id             BigInt?
+  from_location_id   BigInt
+  to_location_id     BigInt
+  requested_quantity Decimal        @db.Decimal(18, 4)
+  quantity           Decimal        @db.Decimal(18, 4)
+  task               movement_tasks @relation(fields: [task_id], references: [id])
+  sku                skus           @relation(fields: [sku_id], references: [id])
+  lot                lots?          @relation(fields: [lot_id], references: [id])
+  uom                uoms?          @relation(fields: [uom_id], references: [id])
+  from_location      locations      @relation("movement_source", fields: [from_location_id], references: [id])
+  to_location        locations      @relation("movement_target", fields: [to_location_id], references: [id])
+
+  @@index([task_id])
+}
+
+model outbound_orders {
+  substitution_agreements outbound_substitution_agreements[]
+  id               BigInt                 @id @default(autoincrement())
+  order_no         String                 @unique @db.VarChar(100)
+  warehouse_id     BigInt
+  parent_order_id  BigInt?
+  status           String                 @default("DRAFT") @db.VarChar(20)
+  customer_name    String                 @db.VarChar(200)
+  customer_phone   String?                @db.VarChar(50)
+  shipping_address String                 @db.Text
+  minimum_shelf_life_days Int @default(2)
+  picking_due_at DateTime? @db.Timestamptz(6)
+  delivery_date    DateTime?              @db.Timestamptz(6)
+  carrier_name     String?                @db.VarChar(200)
+  tracking_number  String?                @db.VarChar(100)
+  note             String?                @db.Text
+  created_at       DateTime               @default(now()) @db.Timestamptz(6)
+  created_by       BigInt
+  updated_at       DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by       BigInt
+  warehouse        warehouses             @relation(fields: [warehouse_id], references: [id])
+  parent_order     outbound_orders?       @relation("backorders", fields: [parent_order_id], references: [id])
+  backorders       outbound_orders[]      @relation("backorders")
+  items            outbound_order_lines[]
+  pick_task        pick_tasks?
+  packages         outbound_packages[]
+  dispatches       outbound_dispatches[]
+  creator          users                  @relation("outbound_orders_created_by", fields: [created_by], references: [id])
+  updater          users                  @relation("outbound_orders_updated_by", fields: [updated_by], references: [id])
+
+  @@index([warehouse_id, status, created_at])
+}
+
+model outbound_order_lines {
+  original_substitutions outbound_substitution_agreements[] @relation("substitution_original")
+  replacement_substitutions outbound_substitution_agreements[] @relation("substitution_replacement")
+  minimum_shelf_life_days Int? @default(2)
+  id                 BigInt                      @id @default(autoincrement())
+  order_id           BigInt
+  sku_id             BigInt
+  uom_id             BigInt?
+  requested_quantity Decimal                     @db.Decimal(18, 4)
+  base_quantity      Decimal                     @db.Decimal(18, 4)
+  actual_quantity    Decimal? @db.Decimal(18, 4)
+  target_quantity    Decimal                     @db.Decimal(18, 4)
+  cancelled_quantity Decimal                     @default(0) @db.Decimal(18, 4)
+  unit_price         Decimal                     @default(0) @db.Decimal(18, 4)
+  order              outbound_orders             @relation(fields: [order_id], references: [id])
+  sku                skus                        @relation(fields: [sku_id], references: [id])
+  uom                uoms?                       @relation(fields: [uom_id], references: [id])
+  allocations        outbound_allocations[]
+  shortage_actions   outbound_shortage_actions[]
+  weights            outbound_weights[]
+
+  @@index([order_id])
+}
+
+model outbound_allocations {
+  id                     BigInt                   @id @default(autoincrement())
+  line_id                BigInt
+  inventory_id           BigInt
+  staging_reservation_id BigInt?                  @unique
+  reservation_id         BigInt?                  @unique
+  staging_inventory_id   BigInt?
+  quantity               Decimal                  @db.Decimal(18, 4)
+  picked_quantity        Decimal                  @default(0) @db.Decimal(18, 4)
+  packed_quantity        Decimal                  @default(0) @db.Decimal(18, 4)
+  shipped_quantity       Decimal                  @default(0) @db.Decimal(18, 4)
+  status                 String                   @default("PLANNED") @db.VarChar(20)
+  line                   outbound_order_lines     @relation(fields: [line_id], references: [id])
+  inventory              inventory                @relation("allocation_source", fields: [inventory_id], references: [id])
+  staging_inventory      inventory?               @relation("allocation_staging", fields: [staging_inventory_id], references: [id])
+  reservation            inventory_reservations?  @relation("allocation_reservation", fields: [reservation_id], references: [id])
+  pick_lines             pick_task_lines[]
+  package_lines          outbound_package_lines[]
+  staging_reservation    inventory_reservations?  @relation("staging_reservation", fields: [staging_reservation_id], references: [id])
+
+  @@index([line_id])
+}
+
+model pick_tasks {
+  id            BigInt               @id @default(autoincrement())
+  task_no       String               @unique @db.VarChar(100)
+  order_id      BigInt               @unique
+  status        String               @default("REQUESTED") @db.VarChar(20)
+  assigned_to   BigInt?
+  note          String?              @db.Text
+  created_at    DateTime             @default(now()) @db.Timestamptz(6)
+  created_by    BigInt
+  updated_at    DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by    BigInt
+  order         outbound_orders      @relation(fields: [order_id], references: [id])
+  assignee      users?               @relation(fields: [assigned_to], references: [id])
+  items         pick_task_lines[]
+  confirmations pick_confirmations[]
+  creator       users                @relation("pick_tasks_created_by", fields: [created_by], references: [id])
+  updater       users                @relation("pick_tasks_updated_by", fields: [updated_by], references: [id])
+}
+
+model pick_task_lines {
+  id            BigInt               @id @default(autoincrement())
+  task_id       BigInt
+  allocation_id BigInt               @unique
+  sequence      Int
+  task          pick_tasks           @relation(fields: [task_id], references: [id])
+  allocation    outbound_allocations @relation(fields: [allocation_id], references: [id])
+
+  @@index([task_id])
+}
+
+model pick_confirmations {
+  request_key String     @id @db.VarChar(100)
+  task_id     BigInt
+  fingerprint String     @db.VarChar(64)
+  result      Json
+  created_at  DateTime   @default(now()) @db.Timestamptz(6)
+  created_by  BigInt
+  task        pick_tasks @relation(fields: [task_id], references: [id])
+  creator     users      @relation("pick_confirmations_created_by", fields: [created_by], references: [id])
+}
+
+model outbound_packages {
+  id         BigInt                   @id @default(autoincrement())
+  package_no String                   @unique @db.VarChar(100)
+  order_id   BigInt
+  status     String                   @default("DRAFT") @db.VarChar(20)
+  weight     Decimal?                 @db.Decimal(18, 4)
+  label      String?                  @db.VarChar(500)
+  created_at DateTime                 @default(now()) @db.Timestamptz(6)
+  created_by BigInt
+  updated_at DateTime                 @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by BigInt
+  order      outbound_orders          @relation(fields: [order_id], references: [id])
+  items      outbound_package_lines[]
+  dispatch_package outbound_dispatch_packages?
+  creator    users                    @relation("outbound_packages_created_by", fields: [created_by], references: [id])
+  updater    users                    @relation("outbound_packages_updated_by", fields: [updated_by], references: [id])
+
+  @@index([order_id])
+}
+
+model outbound_dispatches {
+  id              BigInt @id @default(autoincrement())
+  order_id        BigInt
+  request_key     String @db.VarChar(100)
+  fingerprint     String @db.VarChar(64)
+  carrier_name    String @db.VarChar(200)
+  tracking_number String? @db.VarChar(100)
+  note            String? @db.VarChar(500)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  created_by      BigInt
+  order           outbound_orders @relation(fields: [order_id], references: [id])
+  creator         users @relation("outbound_dispatches_created_by", fields: [created_by], references: [id])
+  packages        outbound_dispatch_packages[]
+
+  @@unique([order_id, request_key])
+  @@index([order_id, created_at, id])
+}
+
+model outbound_dispatch_packages {
+  id          BigInt @id @default(autoincrement())
+  dispatch_id BigInt
+  package_id  BigInt @unique
+  package_no  String @db.VarChar(100)
+  weight      Decimal? @db.Decimal(18, 4)
+  contents    Json
+  dispatch    outbound_dispatches @relation(fields: [dispatch_id], references: [id])
+  package     outbound_packages @relation(fields: [package_id], references: [id])
+
+  @@index([dispatch_id])
+}
+
+model outbound_package_lines {
+  id            BigInt               @id @default(autoincrement())
+  package_id    BigInt
+  allocation_id BigInt
+  quantity      Decimal              @db.Decimal(18, 4)
+  package       outbound_packages    @relation(fields: [package_id], references: [id])
+  allocation    outbound_allocations @relation(fields: [allocation_id], references: [id])
+
+  @@unique([package_id, allocation_id])
+}
+
+model outbound_shortage_actions {
+  request_key String? @unique @db.VarChar(100)
+  fingerprint String? @db.VarChar(64)
+  id         BigInt               @id @default(autoincrement())
+  line_id    BigInt
+  action     String               @db.VarChar(20)
+  quantity   Decimal              @db.Decimal(18, 4)
+  result     Json
+  created_at DateTime             @default(now()) @db.Timestamptz(6)
+  created_by BigInt
+  line       outbound_order_lines @relation(fields: [line_id], references: [id])
+  creator    users                @relation("outbound_shortage_actions_created_by", fields: [created_by], references: [id])
+}
+
+model outbound_weights {
+  id                   BigInt               @id @default(autoincrement())
+  line_id              BigInt
+  uom_id               BigInt
+  theoretical_quantity Decimal              @db.Decimal(18, 4)
+  actual_weight        Decimal              @db.Decimal(18, 4)
+  note                 String?              @db.Text
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  created_by           BigInt
+  line                 outbound_order_lines @relation(fields: [line_id], references: [id])
+  uom                  uoms                 @relation(fields: [uom_id], references: [id])
+  creator              users                @relation("outbound_weights_created_by", fields: [created_by], references: [id])
+}
+
+// =============================================================
+// DOMAIN F - CYCLE COUNT & STOCK ADJUSTMENT REQUESTS
+// =============================================================
+
+model cycle_count_sessions {
+  id           BigInt   @id @default(autoincrement())
+  warehouse_id BigInt
+  location_id  BigInt
+  status       String   @default("IN_PROGRESS") @db.VarChar(30)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  created_by   BigInt
+  updated_at   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by   BigInt
+
+  creator        users                         @relation("cycle_count_sessions_created_by", fields: [created_by], references: [id])
+  updater        users                         @relation("cycle_count_sessions_updated_by", fields: [updated_by], references: [id])
+  warehouse      warehouses                    @relation(fields: [warehouse_id], references: [id])
+  location       locations                     @relation(fields: [location_id], references: [id])
+  items          cycle_count_items[]
+  location_locks cycle_count_location_locks[]
+  adjustment     inventory_adjustments?
+
+  @@index([warehouse_id, status, created_at])
+}
+
+model cycle_count_items {
+  id               BigInt    @id @default(autoincrement())
+  cycle_count_id   BigInt
+  inventory_id     BigInt
+  location_id      BigInt
+  sku_id           BigInt
+  lot_id           BigInt?
+  system_quantity  Decimal   @db.Decimal(18, 4)
+  system_version   Int
+  counted_quantity Decimal?  @db.Decimal(18, 4)
+  variance         Decimal?  @db.Decimal(18, 4)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  created_by       BigInt
+  updated_at       DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by       BigInt
+
+  creator     users                @relation("cycle_count_items_created_by", fields: [created_by], references: [id])
+  updater     users                @relation("cycle_count_items_updated_by", fields: [updated_by], references: [id])
+  cycle_count cycle_count_sessions @relation(fields: [cycle_count_id], references: [id])
+  inventory   inventory            @relation(fields: [inventory_id], references: [id])
+  location    locations            @relation(fields: [location_id], references: [id])
+  sku         skus                 @relation(fields: [sku_id], references: [id])
+  lot         lots?                @relation(fields: [lot_id], references: [id])
+
+  @@unique([cycle_count_id, inventory_id])
+  @@index([cycle_count_id])
+}
+
+model cycle_count_location_locks {
+  id             BigInt   @id @default(autoincrement())
+  cycle_count_id BigInt
+  location_id    BigInt   @unique
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  created_by     BigInt
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by     BigInt
+
+  creator     users                @relation("cycle_count_location_locks_created_by", fields: [created_by], references: [id])
+  updater     users                @relation("cycle_count_location_locks_updated_by", fields: [updated_by], references: [id])
+  cycle_count cycle_count_sessions @relation(fields: [cycle_count_id], references: [id])
+  location    locations            @relation(fields: [location_id], references: [id])
+
+  @@index([cycle_count_id])
+}
+
+model inventory_adjustments {
+  id             BigInt   @id @default(autoincrement())
+  cycle_count_id BigInt   @unique
+  status         String   @default("PENDING") @db.VarChar(30)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  created_by     BigInt
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by     BigInt
+
+  creator     users                @relation("inventory_adjustments_created_by", fields: [created_by], references: [id])
+  updater     users                @relation("inventory_adjustments_updated_by", fields: [updated_by], references: [id])
+  cycle_count cycle_count_sessions @relation(fields: [cycle_count_id], references: [id])
+
+  @@index([status, created_at])
+}
+
+model stock_adjustment_requests {
+  id BigInt @id @default(autoincrement())
+  inventory_id BigInt
+  system_quantity Decimal @db.Decimal(18, 4)
+  system_version Int
+  counted_quantity Decimal @db.Decimal(18, 4)
+  reason String @db.VarChar(2000)
+  status String @default("PENDING") @db.VarChar(30)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  created_by BigInt
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  updated_by BigInt
+  inventory inventory @relation(fields: [inventory_id], references: [id])
+  creator users @relation("manual_adjustment_creator", fields: [created_by], references: [id])
+  updater users @relation("manual_adjustment_updater", fields: [updated_by], references: [id])
+  @@index([inventory_id, status])
+}
+
+// Assignment and independent authorization for existing operational documents.
+model operation_assignments {
+  id BigInt @id @default(autoincrement())
+  warehouse_id BigInt
+  document_type String @db.VarChar(20)
+  document_id BigInt
+  assigned_to BigInt
+  status String @default("PENDING_APPROVAL") @db.VarChar(30)
+  approved_by BigInt?
+  approved_at DateTime? @db.Timestamptz(6)
+  created_by BigInt
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_by BigInt
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  @@unique([document_type, document_id])
+  @@index([warehouse_id, assigned_to, status])
+}
+
+model outbound_substitution_agreements {
+  id BigInt @id @default(autoincrement())
+  order_id BigInt
+  original_line_id BigInt
+  replacement_line_id BigInt @unique
+  equivalent_factor Decimal @db.Decimal(18,6)
+  original_base_quantity Decimal @db.Decimal(18,4)
+  replacement_base_quantity Decimal @db.Decimal(18,4)
+  replacement_unit_price Decimal @db.Decimal(18,4)
+  price_policy String @db.VarChar(30)
+  customer_confirmation String @db.VarChar(2000)
+  substitution_reason String @db.VarChar(2000)
+  customer_confirmed_at DateTime @db.Timestamptz(6)
+  created_by BigInt
+  updated_by BigInt
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  creator users @relation("substitution_creator", fields: [created_by], references: [id], onDelete: Restrict)
+  updater users @relation("substitution_updater", fields: [updated_by], references: [id], onDelete: Restrict)
+  order outbound_orders @relation(fields: [order_id], references: [id], onDelete: Restrict)
+  original_line outbound_order_lines @relation("substitution_original", fields: [original_line_id], references: [id], onDelete: Restrict)
+  replacement_line outbound_order_lines @relation("substitution_replacement", fields: [replacement_line_id], references: [id], onDelete: Restrict)
+  @@index([order_id, created_at])
+}
+// =============================================================
+// DOMAIN G – SYSTEM AUDIT LOGS (API CALL LOGGING & SENSITIVE MASKING)
+// =============================================================
+
+model audit_logs {
+  id                BigInt   @id @default(autoincrement())
+  user_id           BigInt?
+  user_email        String?  @db.VarChar(255)
+  action            String   @db.VarChar(100)
+  method            String   @db.VarChar(10)
+  endpoint          String   @db.VarChar(500)
+  ip_address        String?  @db.VarChar(50)
+  user_agent        String?  @db.VarChar(500)
+  status_code       Int
+  execution_time_ms Int
+  request_params    Json?
+  request_body      Json?
+  response_body     Json?
+  error_message     String?  @db.Text
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  user users? @relation("audit_logs_user", fields: [user_id], references: [id])
+
+  @@index([user_id, created_at])
+  @@index([method, status_code])
+  @@index([created_at])
+}
+
